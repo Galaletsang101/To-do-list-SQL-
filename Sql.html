@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>To-Do List</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 30px;
+      }
+      h1 {
+        color: #333;
+      }
+      input,
+      button {
+        padding: 8px;
+        margin: 5px;
+      }
+      ul {
+        list-style-type: none;
+        padding: 0;
+      }
+      li {
+        margin: 8px 0;
+        padding: 8px;
+        background: #f5f5f5;
+        border-radius: 6px;
+      }
+      button.delete {
+        margin-left: 15px;
+        color: white;
+        background: red;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>To-Do List</h1>
+
+    <input type="text" id="taskInput" placeholder="Enter new task" />
+    <button id="addBtn" disabled>Add Task</button>
+
+    <ul id="taskList"></ul>
+
+    <script>
+      let db;
+
+      initSqlJs({
+        locateFile: (file) =>
+          `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`,
+      }).then((SQL) => {
+        db = new SQL.Database();
+        db.run(
+          "CREATE TABLE  tasks (id INTEGER PRIMARY KEY , description TEXT)"
+        );
+        renderTasks();
+
+        document.getElementById("addBtn").disabled = false;
+      });
+
+      function addTask() {
+        const input = document.getElementById("taskInput");
+        const task = input.value.trim();
+        if (!task) return;
+
+        db.run("INSERT INTO tasks (description) VALUES (?)", [task]);
+        input.value = "";
+        renderTasks();
+      }
+
+      function deleteTask(id) {
+        db.run("DELETE FROM tasks WHERE id = ?", [id]);
+        renderTasks();
+      }
+
+      function renderTasks() {
+        const res = db.exec("SELECT * FROM tasks ORDER BY id DESC");
+        const list = document.getElementById("taskList");
+        list.innerHTML = "";
+
+        if (res.length > 0) {
+          res[0].values.forEach(([id, description]) => {
+            const li = document.createElement("li");
+            li.textContent = description;
+
+            const delBtn = document.createElement("button");
+            delBtn.textContent = "Delete";
+            delBtn.className = "delete";
+            delBtn.onclick = () => deleteTask(id);
+
+            li.appendChild(delBtn);
+            list.appendChild(li);
+          });
+        }
+      }
+
+      document.getElementById("addBtn").addEventListener("click", addTask);
+    </script>
+  </body>
+</html>
